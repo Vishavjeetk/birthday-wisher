@@ -1,38 +1,43 @@
-# To run and test the code you need to update 4 places:
-# 1. Change MY_EMAIL/MY_PASSWORD to your own details.
-# 2. Go to your email provider and make it allow less secure apps.
-# 3. Update the SMTP ADDRESS to match your email provider.
-# 4. Update birthdays.csv to contain today's month and day.
-# See the solution video in the 100 Days of Python Course for explainations.
-
-
-from datetime import datetime
+##################### Extra Hard Starting Project ######################
 import pandas
 import random
+import datetime as dt
 import smtplib
 import os
 
-# import os and use it to get the Github repository secrets
-MY_EMAIL = os.environ.get("MY_EMAIL")
-MY_PASSWORD = os.environ.get("MY_PASSWORD")
+GMAIL_EMAIL = os.environ.get("MY_EMAIL")
+GMAIL_PASSWORD = os.environ.get("MY_PASSWORD")
 
-today = datetime.now()
-today_tuple = (today.month, today.day)
+random_letter_name = ["letter_1", "letter_2", "letter_3"]
 
-data = pandas.read_csv("birthdays.csv")
-birthdays_dict = {(data_row["month"], data_row["day"])                  : data_row for (index, data_row) in data.iterrows()}
-if today_tuple in birthdays_dict:
-    birthday_person = birthdays_dict[today_tuple]
-    file_path = f"letter_templates/letter_{random.randint(1, 3)}.txt"
-    with open(file_path) as letter_file:
-        contents = letter_file.read()
-        contents = contents.replace("[NAME]", birthday_person["name"])
+# 1. Update the birthdays.csv
 
-    with smtplib.SMTP("YOUR EMAIL PROVIDER SMTP SERVER ADDRESS") as connection:
+# 2. Check if today matches a birthday in the birthdays.csv
+
+dt = dt.datetime.now()
+
+
+birthdays_csv = pandas.read_csv(filepath_or_buffer="birthdays.csv")
+birthday_dict = birthdays_csv.loc[(birthdays_csv.month == dt.month) & (birthdays_csv.day == dt.day)]
+
+# 3. If step 2 is true, pick a random letter from letter templates and replace the [NAME] with the person's actual name from birthdays.csv
+
+if not birthday_dict.empty:
+    letter = random.choice(random_letter_name)
+    person_name = birthday_dict.name.item()
+    person_email = birthday_dict.email.item()
+    with open(f'letter_templates/{letter}.txt', 'r') as file:
+        pointer = file.read()
+        new_letter = pointer.replace("[NAME]",person_name)
+        print(new_letter)
+
+
+
+# 4. Send the letter generated in step 3 to that person's email address.
+
+    with smtplib.SMTP("smtp.gmail.com") as connection:
         connection.starttls()
-        connection.login(MY_EMAIL, MY_PASSWORD)
-        connection.sendmail(
-            from_addr=MY_EMAIL,
-            to_addrs=birthday_person["email"],
-            msg=f"Subject:Happy Birthday!\n\n{contents}"
-        )
+        connection.login(user=GMAIL_EMAIL,password=GMAIL_PASSWORD)
+        connection.sendmail(from_addr=GMAIL_EMAIL,to_addrs=person_email,msg=f'Subject:Happy Birthday\n\n{new_letter}')
+
+
